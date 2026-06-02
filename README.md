@@ -148,4 +148,22 @@ seu_obj <- RunPCA(seu_obj,
 elbow_plot <- ElbowPlot(seu_obj, ndims = 50) # 查看前50个PCs
 print(elbow_plot)
 
-                     
+
+
+
+# 构建KNN/SNN图 (必须第一步)
+seu_obj <- FindNeighbors(seu_obj, dims = 1:30)    # 使用选择的PCs 这个30就是前面碎石图的拐点 不是固定的 绘制关系网 无法可视化
+
+# 运行UMAP进行可视化 
+seu_obj <- RunUMAP(seu_obj, dims = 1:30, seed.use = 42)    # seed.use = 42 这个是为了保持做的图前后大小一致
+
+# 运行t-SNE进行可视化
+seu_obj <- RunTSNE(seu_obj, reduction = "pca", dims = 1:30, seed.use = 42)    #reduction = "pca"  ”“里也可以是UMPA 
+
+
+#  进行细胞聚类 (聚类依据的是FindNeighbors的结果)
+seu_obj <- FindClusters(seu_obj, resolution = 1.5) # 调整resolution 聚类分辨率参数
+
+# 7. 查看结果
+DimPlot(seu_obj, reduction = "umap", label = TRUE) # 查看UMAP聚类图
+DimPlot(seu_obj, reduction = "tsne", label = TRUE) # 查看t-SNE聚类图
