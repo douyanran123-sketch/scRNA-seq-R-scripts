@@ -103,3 +103,49 @@ seu_obj <- FindVariableFeatures(seu_obj, selection.method = "vst", nfeatures = 2
 # 这一步是为PCA等线性降维做准备，确保高表达基因不会主导分析
 seu_obj <- ScaleData(seu_obj)
 
+#================================================================一般只用上面的做标准化
+seu_obj <- SCTransform(seu_obj)
+
+
+
+
+###############细胞周期##############
+
+# 进行细胞周期评分
+# 加载 Seurat 内置的人类细胞周期基因列表（s.genes: S期基因；g2m.genes: G2/M期基因）
+s.genes <- cc.genes$s.genes
+g2m.genes <- cc.genes$g2m.genes
+
+# 根据每个细胞的表达谱，计算其处于 S 期和 G2/M 期的分数
+seu_obj <- CellCycleScoring(seu_obj, 
+                            s.features = s.genes, 
+                            g2m.features = g2m.genes, 
+                            set.ident = FALSE) # 不将周期阶段设为细胞标识
+
+# 回归去除细胞周期效应（可选但推荐）如果某些CLUSTER只是因为细胞被分开，而影响注释，在考虑回归 也可以回归和不回归对比 再决定
+# 使用 ScaleData 函数，从数据中回归掉 S.Score, G2M.Score 的影响
+# 这可以防止细胞周期差异掩盖真实的生物学差异
+seu_obj <- ScaleData(seu_obj, 
+                     vars.to.regress = c("S.Score", "G2M.Score"))
+
+
+
+
+#==================================降维=======================================
+seu_obj <- RunPCA(seu_obj)
+
+# 运行主成分分析（PCA）
+# 使用之前通过 FindVariableFeatures 识别出的 2000 个高变基因进行计算
+# npcs: 计算多少个主成分，通常计算40-50个，后续再决定使用多少
+seu_obj <- RunPCA(seu_obj, 
+                  features = VariableFeatures(object = seu_obj), 
+                  npcs = 50, 
+                  verbose = FALSE) # 不显示详细计算过程
+
+# 可视化PCA结果
+# 绘制PCA碎石图（ElbowPlot），用于决定使用多少PCs进行下游分析
+# 该图显示每个主成分的标准差（或方差解释量），寻找“拐点”（elbow）
+elbow_plot <- ElbowPlot(seu_obj, ndims = 50) # 查看前50个PCs
+print(elbow_plot)
+
+                     
