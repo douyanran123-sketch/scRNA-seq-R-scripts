@@ -45,3 +45,43 @@ seu_obj <- merge(
   y = seurat_list[-1],
   add.cell.ids = sample_names 
 )
+
+
+saveRDS(seu_obj, 'GSE237425.rds')
+
+#==========================加载需要的R包==========================
+library(Seurat)
+# 加载 dplyr 包，用于数据操作和管道函数 (%>%)
+library(dplyr)
+# 加载 ggplot2 包，用于绘制高质量的图形
+library(ggplot2)
+
+
+#=============================读入数据=============================
+setwd("/Users/apple/Desktop/GSE237425_RAW")
+seu_obj <- readRDS('GSE237425.rds')
+
+# 合并数据中的不同layers
+seu_obj <- JoinLayers(seu_obj)
+
+#==============================数据的基础质控===============================
+# 使用 PercentageFeatureSet 函数计算线粒体基因的百分比
+# ‘^MT-’ 是一个正则表达式，匹配所有以 “MT-” 开头的基因名称（人类线粒体基因的命名 convention）
+seu_obj[["percent.mt"]] <- PercentageFeatureSet(seu_obj, pattern = "^MT-") # mt-小鼠
+
+# 可视化质控指标，快速查看数据分布并决定过滤阈值
+# 绘制 Violin plot，展示 nFeature_RNA, nCount_RNA, percent.mt 的分布
+VlnPlot(seu_obj, features = c("nFeature_RNA", "nCount_RNA", "percent.mt"), ncol = 3, pt.size = 0.1)#黑点 设置为0时无黑点
+
+#散点图绘制FeatureScatter(seu_obj, feature1 = "nCount_RNA", feature2 = "nFeature_RNA")
+#散点图绘制FeatureScatter(seu_obj, feature1 = "nCount_RNA", feature2 = "percent.mt")
+
+
+
+# 使用 subset 函数根据设定的阈值过滤细胞
+seu_obj <- subset(seu_obj,
+                  subset = nFeature_RNA > 200 & 
+                    nFeature_RNA < 7000 & 
+                    percent.mt < 15 &  # 5/ 10
+                    nCount_RNA < 50000)
+
