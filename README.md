@@ -73,8 +73,10 @@ seu_obj[["percent.mt"]] <- PercentageFeatureSet(seu_obj, pattern = "^MT-") # mt-
 # 绘制 Violin plot，展示 nFeature_RNA, nCount_RNA, percent.mt 的分布
 VlnPlot(seu_obj, features = c("nFeature_RNA", "nCount_RNA", "percent.mt"), ncol = 3, pt.size = 0.1)#黑点 设置为0时无黑点
 
-# 散点图绘制FeatureScatter(seu_obj, feature1 = "nCount_RNA", feature2 = "nFeature_RNA")
-# 散点图绘制FeatureScatter(seu_obj, feature1 = "nCount_RNA", feature2 = "percent.mt")
+# 散点图绘制
+FeatureScatter(seu_obj, feature1 = "nCount_RNA", feature2 = "nFeature_RNA")
+# 散点图绘制
+FeatureScatter(seu_obj, feature1 = "nCount_RNA", feature2 = "percent.mt")
 
 
 
@@ -85,4 +87,19 @@ seu_obj <- subset(seu_obj,
                     percent.mt < 15 &  # 5/ 10
                     nCount_RNA < 50000)
 
-# 检查 VlnPlot(seu_obj, features = c("nFeature_RNA", "nCount_RNA", "percent.mt"), ncol = 3, pt.size = 0.1)
+# 检查   
+VlnPlot(seu_obj, features = c("nFeature_RNA", "nCount_RNA", "percent.mt"), ncol = 3, pt.size = 0.1)
+
+
+# =============================数据标准化========================
+# 对过滤后的数据进行标准化，以消除测序深度的影响
+# 该方法对每个细胞的总表达量进行标准化，乘以一个缩放因子（默认为10000），然后进行对数转换
+seu_obj <- NormalizeData(seu_obj)
+
+# 识别在细胞间表达量变异最大的特征子集（基因），用于下游分析如降维
+seu_obj <- FindVariableFeatures(seu_obj, selection.method = "vst", nfeatures = 2000)
+
+# 对所有基因进行缩放，使每个基因在所有细胞中的均值为0，方差为1
+# 这一步是为PCA等线性降维做准备，确保高表达基因不会主导分析
+seu_obj <- ScaleData(seu_obj)
+
