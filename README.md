@@ -85,3 +85,4 @@ seu_obj <- subset(seu_obj,
                     percent.mt < 15 &  # 5/ 10
                     nCount_RNA < 50000)
 
+# 检查 VlnPlot(seu_obj, features = c("nFeature_RNA", "nCount_RNA", "percent.mt"), ncol = 3, pt.size = 0.1)
