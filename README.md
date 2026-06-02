@@ -73,8 +73,8 @@ seu_obj[["percent.mt"]] <- PercentageFeatureSet(seu_obj, pattern = "^MT-") # mt-
 # 绘制 Violin plot，展示 nFeature_RNA, nCount_RNA, percent.mt 的分布
 VlnPlot(seu_obj, features = c("nFeature_RNA", "nCount_RNA", "percent.mt"), ncol = 3, pt.size = 0.1)#黑点 设置为0时无黑点
 
-#散点图绘制FeatureScatter(seu_obj, feature1 = "nCount_RNA", feature2 = "nFeature_RNA")
-#散点图绘制FeatureScatter(seu_obj, feature1 = "nCount_RNA", feature2 = "percent.mt")
+# 散点图绘制FeatureScatter(seu_obj, feature1 = "nCount_RNA", feature2 = "nFeature_RNA")
+# 散点图绘制FeatureScatter(seu_obj, feature1 = "nCount_RNA", feature2 = "percent.mt")
 
 
 
