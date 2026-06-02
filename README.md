@@ -164,6 +164,17 @@ seu_obj <- RunTSNE(seu_obj, reduction = "pca", dims = 1:30, seed.use = 42)    #r
 #  进行细胞聚类 (聚类依据的是FindNeighbors的结果)
 seu_obj <- FindClusters(seu_obj, resolution = 1.5) # 调整resolution 聚类分辨率参数
 
+# 如果resolution拿不准可以跑多个参数 然后用clustertree对比
+seu_obj <- FindClusters(
+  seu_obj,
+  resolution = c(0.2, 0.4, 0.6, 0.8, 1.0, 1.2, 1.5)
+)
+library(clustree)
+
+clustree(seu_obj, prefix = "RNA_snn_res.")
+
+
+
 # 7. 查看结果
 DimPlot(seu_obj, reduction = "umap", label = TRUE) # 查看UMAP聚类图
 DimPlot(seu_obj, reduction = "tsne", label = TRUE) # 查看t-SNE聚类图
