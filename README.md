@@ -178,3 +178,57 @@ clustree(seu_obj, prefix = "RNA_snn_res.")
 # 7. 查看结果
 DimPlot(seu_obj, reduction = "umap", label = TRUE) # 查看UMAP聚类图
 DimPlot(seu_obj, reduction = "tsne", label = TRUE) # 查看t-SNE聚类图
+
+
+
+
+#=================================消除双细胞====================================
+
+library(DoubletFinder)
+
+# pK 超出这个范围 就算双细胞 界定范围 没有固定默认的值 根据实际数据计算 在表格里 要筛一下
+# pN 创建多少双细胞 0.25（10000个细胞里有2500个双细胞）
+# nexp 计算我预期这个数据中有多少真是的双细胞 相当于一个cutoff值 也没有默认值 需根据数据内容计算 根据代码会结算出nExp_poi
+
+## pK 选择 ---------------------------------------------------------------------------------------
+pK_list <- paramSweep(seu_obj, PCs = 1:10, sct = FALSE)
+pk_sum <- summarizeSweep(pK_list, GT = FALSE)
+pK_best <- find.pK(pk_sum)
+
+## nexp 选择 -------------------------------------------------------------------------------------
+homotypic.prop <- modelHomotypic(seu_obj@meta.data$seurat_clusters)           ## ex: annotations <- seu_obj@meta.data$ClusteringResults
+nExp_poi <- round(0.075*nrow(seu_obj@meta.data))  ## Assuming 7.5% doublet formation rate - tailor for your dataset
+
+## 双细胞的筛选 ----------------------------------------------------------------
+seu_obj <- doubletFinder(seu_obj, PCs = 1:10, pN = 0.25, pK = 0.01, nExp = nExp_poi, reuse.pANN = NULL, sct = FALSE)
+
+# 1. 查看最终的双细胞判定结果在metadata中的列名
+names(seu_obj@meta.data)
+# 假设最终的双细胞判定列是 'DF.classifications_0.25_0.09_70'
+doublet_column <- "DF.classifications_0.25_0.01_979"
+# 假设pANN分数列是 'pANN_0.25_0.09_913'
+pann_column <- "pANN_0.25_0.01_979" 
+
+# 2. 绘制UMAP图，按双细胞判定结果着色
+# 这是最直观的看双细胞分布在哪些群落的方法
+DimPlot(seu_obj,
+        reduction = "tsne",
+        group.by = doublet_column, # 按双细胞分类着色
+        order = c("Doublet"), # 将Doublet点画在最上面，防止被遮盖
+        cols = c("lightgrey", "red")) # 单细胞灰色，双细胞红色
+
+# 3. 绘制pANN分数的分布图
+# 可以看到每个细胞的“双细胞可能性”分数分布
+FeaturePlot(seu_obj,
+            reduction = "umap",
+            features = pann_column,
+            order = TRUE) 
+
+
+# 双细胞的剔除
+seu_obj <- subset(seu_obj, 
+                        subset = DF.classifications_0.25_0.01_979 == "Singlet")
+
+
+saveRDS(seu_obj, 'seu_obj.rds')
+
